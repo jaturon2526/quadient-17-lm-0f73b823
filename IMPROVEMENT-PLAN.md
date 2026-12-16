@@ -135,7 +135,7 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - [x] **Backup**: `backup-vm.sh` — live ผ่าน QMP `drive-backup` (sync full, `auto-dismiss=false` เพื่อเช็ก error) หรือ `--offline` (stop/cp/start)
   - ตรวจ `qemu-img check` ก่อน rename จาก `.partial`, retention `BACKUP_KEEP` (default 7), mount `./backup:/opt/app/backup`
   - ทดสอบ: live backup 17 วินาที ได้ไฟล์ 1.2G (sparse), retention ลบชุดเก่าถูกต้อง, **บูตจาก backup แล้ว `glids` มี `0F73B823`**
-  - ยังไม่ได้ตั้ง cron (ดู README.md) — live backup เป็น crash-consistent (ไม่มี guest agent/VSS) ก่อนอัปเดตให้ใช้ `--offline`
+  - cron ติดตั้งแล้วบน host (user jaturonp): `0 2 * * *` ทุกวัน 02:00, log ที่ `backup/backup.log`; ทดสอบใน env แบบ cron ผ่าน 2 รอบ (แก้ QMP reply หายระหว่าง backup: socat -t 10 + retry) — live backup เป็น crash-consistent (ไม่มี guest agent/VSS) ก่อนอัปเดตให้ใช้ `--offline`
 - [x] **Non-root**: `USER ${APP_UID}:${APP_GID}` (build arg, default 1000) + `group_add: ${KVM_GID:-994}` สำหรับ `/dev/kvm`
   - `/opt/app` chown ให้ user นี้ (QMP socket, upload.iso); ไฟล์ backup เป็นของ uid 1000 บน host
   - Trivy config ไม่มี finding แล้ว → ลบ `.trivyignore` (DS-0002, DS-0026)

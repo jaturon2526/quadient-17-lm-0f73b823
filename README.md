@@ -71,7 +71,7 @@ python3 -m zipfile -e /tmp/<ไฟล์>.zip /tmp/<โฟลเดอร์>   
 ```
 
 ไฟล์อยู่ที่ `backup/win7-YYYYMMDD-HHMMSS.qcow2` ตรวจด้วย `qemu-img check` ก่อนนับเป็น backup และเก็บไว้ `BACKUP_KEEP` ชุด (ค่าเริ่มต้น 7)
-ถ้าจะตั้งเวลาอัตโนมัติ (cron บน host):
+ตั้งเวลาอัตโนมัติแล้วบน host 192.168.76.216 (`crontab -l` ของ jaturonp) ทุกวัน 02:00:
 
 ```cron
 0 2 * * * cd ~/quadient-17-lm-0f73b823 && ./backup-vm.sh >> backup/backup.log 2>&1

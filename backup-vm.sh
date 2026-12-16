@@ -16,10 +16,12 @@ NAME="win7-$(date +%Y%m%d-%H%M%S).qcow2"
 
 qmp() {
     docker exec "$CONTAINER" sh -c "printf '%s\n%s\n' '{\"execute\":\"qmp_capabilities\"}' '$1' \
-        | socat -t 3 - UNIX-CONNECT:/opt/app/qmp.sock" | tail -1
+        | socat -t 10 - UNIX-CONNECT:/opt/app/qmp.sock" | tail -1
 }
 
 mkdir -p "$BACKUP_DIR"
+# Never leave a half-written backup behind (after success it has already been renamed)
+trap 'rm -f "$BACKUP_DIR/$NAME.partial"' EXIT
 
 if [ "${1:-}" = "--offline" ]; then
     echo "Offline backup -> $BACKUP_DIR/$NAME (VM will be stopped)"
@@ -32,11 +34,21 @@ elif [ $# -gt 0 ]; then
 else
     echo "Live backup -> $BACKUP_DIR/$NAME"
     target="/opt/app/backup/$NAME.partial"
+    # Clear a finished job left over from an interrupted run (fails harmlessly if none)
+    qmp '{"execute":"job-dismiss","arguments":{"id":"vmbackup"}}' >/dev/null || true
     r=$(qmp '{"execute":"drive-backup","arguments":{"job-id":"vmbackup","device":"disk0","target":"'"$target"'","format":"qcow2","sync":"full","auto-dismiss":false}}')
     grep -q '"return"' <<<"$r" || { echo "drive-backup failed: $r" >&2; exit 1; }
+    misses=0
     while :; do
         sleep 5
-        r=$(qmp '{"execute":"query-jobs"}')
+        r=$(qmp '{"execute":"query-jobs"}' || true)
+        # Heavy backup I/O can delay the QMP reply: retry instead of failing
+        if ! grep -q '"return"' <<<"$r"; then
+            misses=$((misses + 1))
+            [ "$misses" -lt 12 ] && continue
+            echo "no QMP reply from query-jobs: $r" >&2; exit 1
+        fi
+        misses=0
         grep -q '"status": "concluded"' <<<"$r" && break
         grep -q '"id": "vmbackup"' <<<"$r" || { echo "backup job disappeared: $r" >&2; exit 1; }
     done
