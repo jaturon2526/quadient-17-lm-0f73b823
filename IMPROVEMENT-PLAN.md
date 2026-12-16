@@ -93,7 +93,7 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
   - `query-kvm` → enabled; LM พร้อม (`/isready` 200) ใน **25 วินาที** (TCG ~3 นาที); CPU host ~20% (TCG ~33%)
   - `glids` ยังมี **`0F73B823`**, `lc` counter ใช้ได้, `gv` 17.0.646.2 → license ไม่เปลี่ยน
   - graceful stop ภายใต้ KVM: ปิดสะอาดใน 3 วินาที
-  - [ ] เปลี่ยนตัว deploy จริงเป็น `VM_ACCEL=kvm` (รอผู้ใช้ตัดสินใจ — ต้อง restart VM)
+  - [x] ตัว deploy จริงใช้ `VM_ACCEL=kvm` แล้ว (default ใน compose) — LM พร้อมใน 35 วินาที, CPU ~7%, dongle ไม่เปลี่ยน
   - ทดสอบบน host กับสำเนา qcow2: `VM_ACCEL=kvm` → เช็ก dongle ID ใน License Manager ว่าตรง `0f73b823`
   - ประสิทธิภาพดีขึ้นมาก (ตอนนี้รันแบบ TCG แม้ map `/dev/kvm` ไว้)
   - เสี่ยงที่ CPUID เปลี่ยน → dongle ID อาจเปลี่ยน — ทดสอบก่อนเท่านั้น

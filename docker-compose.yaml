@@ -5,12 +5,14 @@ services:
     image: docker.io/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823
     container_name: inspire-lm-0f73b823
     hostname: inspire-lm-0f73b823
-    # /dev/kvm is only used if KVM is enabled (IMPROVEMENT-PLAN.md Phase 2)
+    # Required for VM_ACCEL=kvm
     devices:
       - "/dev/kvm:/dev/kvm"
     environment:
       - TZ=Asia/Bangkok
       - VNC_PASSWORD=${VNC_PASSWORD:-}   # set in .env (max 8 chars)
+      # kvm verified 2026-12-16: dongle 0F73B823 unchanged. Set VM_ACCEL=tcg in .env on hosts without /dev/kvm
+      - VM_ACCEL=${VM_ACCEL:-kvm}
       # - VM_RAM=2G
       # - VM_CPUS=2
       # - RTC_BASE=utc            # change to localtime only after checking the guest clock
