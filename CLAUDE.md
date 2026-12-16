@@ -20,7 +20,8 @@
 ## บริบทโปรเจ็ค
 
 - Container (Alpine + QEMU) รัน VM Windows 7 (`win7.qcow2`) ที่มี Quadient Inspire License Manager (dongle-id `0f73b823`)
-- Deploy จริงบน Linux host ด้วย Podman + systemd (`container-inspire-lm-0f73b823.service`)
+- Deploy ด้วย `docker compose up -d --build` (systemd unit และ image `.tar` เดิมเลิกใช้แล้ว)
+- `win7.qcow2` ห้ามขึ้น git (อยู่ใน `.gitignore`)
 - แผนปรับปรุงที่ค้างอยู่: [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md)
 
 ## ข้อควรระวัง
