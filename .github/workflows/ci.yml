@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * 1"   # weekly CVE re-scan (Mon 08:00 Asia/Bangkok)
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: hadolint (Dockerfile)
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 < Dockerfile
+
+      - name: shellcheck (*.sh)
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 entrypoint.sh check-license.sh upload-to-vm.sh
+
+      - name: docker compose config
+        run: cp .env.example .env && docker compose config --quiet
+
+      - name: trivy config (misconfiguration)
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.77.0
+          config --severity HIGH,CRITICAL --ignorefile .trivyignore --exit-code 1 .
+
+  build-scan:
+    runs-on: ubuntu-latest
+    needs: lint
+    env:
+      IMAGE: inspire-lm-ci:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: docker build
+        run: docker build -t "$IMAGE" .
+
+      - name: smoke test (QEMU binary + entrypoint)
+        run: |
+          docker run --rm --entrypoint sh "$IMAGE" -c \
+            'qemu-system-x86_64 --version && bash -n /opt/app/entrypoint.sh && test -x /sbin/tini'
+
+      - name: trivy image (CVE, fixable HIGH/CRITICAL)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"

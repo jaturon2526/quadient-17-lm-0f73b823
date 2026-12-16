@@ -1,10 +1,10 @@
 # แผนปรับปรุง Docker setup — inspire-lm-0f73b823
 
-สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 + 2 แก้ไฟล์และทดสอบใน WSL เสร็จ 2026-12-16 — เหลือทดสอบ KVM + dongle ID บน host จริง**
+สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 + 2 เสร็จและ deploy บน host จริงแล้ว (KVM) 2026-12-16 — LM อัปเดตเป็น 17.0.709.2, เหลือ Phase 3**
 
 Repo: https://github.com/jaturon2526/quadient-17-lm-0f73b823 (private; ไม่รวม `*.qcow2`, `*.iso`, `*.tar`)
 
-ไฟล์ที่เกี่ยวข้อง: `Dockerfile`, `docker-compose.yaml`, `entrypoint.sh`, `container-inspire-lm-0f73b823.service`, `ReadMe.txt`
+ไฟล์ที่เกี่ยวข้อง: `Dockerfile`, `docker-compose.yaml`, `entrypoint.sh`, `container-inspire-lm-0f73b823.service`, `README.md`
 
 > ⚠️ ก่อนเริ่มทุก phase: สำรอง `win7.qcow2` ก่อนเสมอ (เป็นที่เก็บ license ชิ้นเดียว)
 > `cp win7.qcow2 win7.qcow2.bak` หรือ `qemu-img snapshot -c before-change win7.qcow2` (ตอน VM ปิดอยู่)
@@ -60,8 +60,8 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
   - ตรวจเวลาใน guest หลังเปลี่ยน — ถ้าก่อนหน้านี้ปรับเวลาชดเชยไว้ใน Windows อาจคลาด 7 ชม.
 
 ### เอกสาร
-- [x] `ReadMe.txt`: แก้ชื่อไฟล์ใน `docker load` ให้ตรง (`...-cpu=host.tar` / `...-cpu=qemu64.tar`) และระบุว่าใช้ไฟล์ไหนเมื่อไร
-- [x] `ReadMe.txt`: แก้ลำดับ argument → `docker tag {IMAGE_ID} localhost/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823`
+- [x] `README.md`: แก้ชื่อไฟล์ใน `docker load` ให้ตรง (`...-cpu=host.tar` / `...-cpu=qemu64.tar`) และระบุว่าใช้ไฟล์ไหนเมื่อไร
+- [x] `README.md`: แก้ลำดับ argument → `docker tag {IMAGE_ID} localhost/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823`
 - [~] ชื่อ image compose (`docker.io/...`) vs systemd (`localhost/...`) — ยังไม่เปลี่ยน แต่บันทึกวิธี tag ทั้งสองชื่อไว้ใน ReadMe (แก้จริงตอนย้ายไป Quadlet ใน Phase 3)
 
 ### เก็บกวาด
@@ -83,7 +83,7 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
   - บันทึกรุ่น QEMU ที่ใช้อยู่ตอนนี้ก่อน: `docker exec inspire-lm-0f73b823 qemu-system-x86_64 --version`
 - [x] **Pin machine type**: `-machine pc-i440fx-11.0` (= alias `pc` ของ image เดิม)
   - ตรวจแล้ว 2026-12-16: `info pci`, `info qtree`, `info block`, `info chardev`, MAC ของ image เดิมกับใหม่ **เหมือนกันทุกบรรทัด**
-  - [ ] ยังต้องยืนยันบน host จริงว่า dongle ID ไม่เปลี่ยน
+  - [x] ยืนยันบน host จริงแล้วว่า dongle ID ไม่เปลี่ยน (`glids` มี `0F73B823`)
 - [x] เปลี่ยน `-net` เป็น `-netdev` + `-device virtio-net-pci,mac=52:54:00:12:34:56,addr=0x3` และ pin `addr=` ของ balloon (0x4), serial (0x5), disk (0x6)
   - ถ้าไม่ pin, NIC ย้ายจาก slot 03 ไป 05 → Windows เห็นเป็นการ์ดใหม่
   - ตรวจแล้ว: `info pci` (รวม BAR) เหมือนเดิมทุกบรรทัด, บูต Windows ได้ปกติ
@@ -110,6 +110,14 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - `check-license.sh` ผ่านทั้งหมด: `/isalive` 200, `/isready` 200, LM `17.0.646.2`, `glids` มี **`0F73B823`**, counter Annual License ใช้ได้
 - ข้อสังเกต: `se` แสดง IP filter `0.0.0.0 - 255.255.255.255` (เปิดให้ทุก IP) และ telnet 9962 publish ที่ `0.0.0.0` → พิจารณาจำกัด IP filter หรือ bind 9962 ที่ 127.0.0.1 ถ้า client ไม่ต้องใช้
 
+## อัปเดต License Manager (2026-12-16)
+
+- สำรองก่อนอัปเดต: `win7.qcow2.bak-20261216` (sha256 `9e287046…`) — มีทั้งบน host และเครื่อง local; ลบ `win7.qcow2.orig` แล้ว
+- อัปโหลด installer `InstallerPackage-InspireLicenseManager-17.0.709.0-SP8-Win64.zip` ผ่าน `upload-to-vm.sh` (CD D:) แล้วติดตั้งผ่าน VNC
+- ผล: `gv` / `icm_app_info` = **17.0.709.2** (เดิม 17.0.646.2), `glids` ยังมี **`0F73B823`**, `check-license.sh` exit 0
+- VNC: ตั้ง `VNC_PASSWORD` ใน `.env` แล้ว (ตั้งสดผ่าน QMP `change-vnc-password` ไม่ต้อง restart; auth = VNC, ใช้ 8 ตัวอักษรแรก)
+- Image `docker.io/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823` push ขึ้น Docker Hub (image ที่ deploy บน host)
+
 ## ข้อสังเกตจากการบูตทดสอบ
 
 - `win7.qcow2` ชุดในโฟลเดอร์นี้: บูตแล้ว Windows แจ้ง "Device driver software installed / You must restart" ทุกครั้ง — **เป็นเหมือนกันทั้ง image เดิมและใหม่** (ไม่ได้เกิดจากการแก้) ควร restart VM หนึ่งครั้งบน host เพื่อให้ driver ติดตั้งค้างอยู่ในดิสก์
@@ -121,5 +129,5 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 
 - [ ] ย้าย systemd unit จาก `podman generate systemd` (deprecated และไม่ตรงกับ compose ปัจจุบัน) ไปเป็น **Quadlet** (`.container`)
 - [ ] Healthcheck ที่เช็กได้จริง — `nc -z` ไปที่พอร์ต hostfwd จะผ่านเสมอเพราะ QEMU เป็นตัวรับ connection; ต้องเช็กผ่าน protocol ของ License Manager หรือ qemu guest agent
-- [ ] แผน backup `win7.qcow2` ที่ทำเป็นประจำ (ตอน VM ปิด หรือผ่าน QMP `drive-backup`)
+- [ ] แผน backup `win7.qcow2` ที่ทำเป็นประจำ (ตอน VM ปิด หรือผ่าน QMP `drive-backup`) — ตอนนี้สำรองมือก่อนอัปเดต (ดู README.md)
 - [ ] พิจารณารันแบบ non-root (ใช้กลุ่ม `kvm`)

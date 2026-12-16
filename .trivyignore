@@ -1,0 +1,5 @@
+# Accepted misconfigurations (see IMPROVEMENT-PLAN.md Phase 3)
+# Runs as root: QEMU needs /dev/kvm; non-root (kvm group) is a Phase 3 item
+DS-0002
+# No HEALTHCHECK: a port check always passes (QEMU owns the hostfwd ports); real check is ./check-license.sh
+DS-0026
