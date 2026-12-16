@@ -89,7 +89,11 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
   - ตรวจแล้ว: `info pci` (รวม BAR) เหมือนเดิมทุกบรรทัด, บูต Windows ได้ปกติ
   - ดูค่าปัจจุบัน: `qemu-system-x86_64 -machine help | grep default`
 - [x] **MAC/UUID**: env `VM_MAC` (default `52:54:00:12:34:56` = ค่าเดิม), `VM_UUID` (default ว่าง = ค่าเดิมของ QEMU ไม่ต้องใส่)
-- [~] **เปิด KVM**: เพิ่ม env `VM_ACCEL` แล้ว (default `tcg` = เหมือนเดิม) — **ยังไม่ได้ทดสอบ** เพราะ WSL ไม่มี `/dev/kvm`
+- [x] **ทดสอบ KVM แล้ว (2026-12-16, host 192.168.76.216, overlay ของ `win7.qcow2.orig`)**: `VM_ACCEL=kvm`
+  - `query-kvm` → enabled; LM พร้อม (`/isready` 200) ใน **25 วินาที** (TCG ~3 นาที); CPU host ~20% (TCG ~33%)
+  - `glids` ยังมี **`0F73B823`**, `lc` counter ใช้ได้, `gv` 17.0.646.2 → license ไม่เปลี่ยน
+  - graceful stop ภายใต้ KVM: ปิดสะอาดใน 3 วินาที
+  - [ ] เปลี่ยนตัว deploy จริงเป็น `VM_ACCEL=kvm` (รอผู้ใช้ตัดสินใจ — ต้อง restart VM)
   - ทดสอบบน host กับสำเนา qcow2: `VM_ACCEL=kvm` → เช็ก dongle ID ใน License Manager ว่าตรง `0f73b823`
   - ประสิทธิภาพดีขึ้นมาก (ตอนนี้รันแบบ TCG แม้ map `/dev/kvm` ไว้)
   - เสี่ยงที่ CPUID เปลี่ยน → dongle ID อาจเปลี่ยน — ทดสอบก่อนเท่านั้น

@@ -63,7 +63,7 @@ host, port = os.environ["LM_HOST"], int(os.environ["LM_TELNET_PORT"])
 user, pw = os.environ["LM_TELNET_USER"], os.environ["LM_TELNET_PASS"]
 cmds = os.environ["LM_TELNET_CMDS"].split()
 expected = os.environ["LM_EXPECTED_ID"].strip().upper()
-PROMPT = re.compile(r"\):>\s*$")
+PROMPT = re.compile(r"@\S.*:>\s*$")  # e.g. "admin@host (ip):>" or "admin@ip:>"
 FORBIDDEN = {"quit", "q", "restart", "r"}
 
 try:
@@ -122,7 +122,7 @@ if not user or not pw:
 
 send(user); recv_until(r"word:", 8)
 send(pw)
-after = recv_until(r"\):>\s*$|login:|invalid|incorrect|denied", 10)
+after = recv_until(PROMPT.pattern + r"|login:|invalid|incorrect|denied", 10)
 if "is logged in" not in after:
     print("  FAIL  login rejected:", after.strip().splitlines()[-1:] or after); s.close(); sys.exit(1)
 print(f"  OK    logged in as {user}")
