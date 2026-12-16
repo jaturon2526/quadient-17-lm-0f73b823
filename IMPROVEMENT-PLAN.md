@@ -151,5 +151,6 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - [x] `firewall-lm.sh` allowlist ใน `DOCKER-USER` (match `--ctorigdstport` = host port), `apply/remove/status/install/uninstall`
   - ทดสอบใน WSL ด้วย netns จำลอง client ภายนอก: ไม่อยู่ใน allowlist → reset, อยู่ใน allowlist → ผ่าน, จาก host เอง → ผ่าน, allowlist ว่าง → เปิดหมด
   - หมายเหตุ: container บน docker bridge เดียวกันที่ต่อผ่าน host IP ไปทาง docker-proxy จะไม่ถูกกรอง
-- [ ] ยังไม่ได้ใช้กับ host จริง: ต้องเลือก allowlist (subnet ของเครื่องที่ใช้ LM) และใส่ `LM_CONSOLE_BIND=127.0.0.1` แล้ว `docker compose up -d` + `sudo ./firewall-lm.sh install`
-- systemd unit เดิม `container-inspire-lm-0f73b823.service` บน host: `failed` + `disabled` (ผู้ใช้หยุดแล้ว) ไม่มี podman container เหลือ → LM รันตัวเดียว; ลบ unit file ได้ด้วย `sudo rm /etc/systemd/system/container-inspire-lm-0f73b823.service && sudo systemctl daemon-reload && sudo systemctl reset-failed`
+- [x] host จริง: `LM_CONSOLE_BIND=127.0.0.1` ใช้แล้ว (2026-12-16, downtime ~136 วินาที) → 9962 ปิดจากภายนอก, 9961/9963/8090 เปิด, `check-license.sh` exit 0
+- [ ] allowlist (`firewall-lm.sh install`) ยังไม่ใช้ — รอผู้ใช้กำหนด subnet ของเครื่องที่ใช้ LM
+- systemd unit เดิม `container-inspire-lm-0f73b823.service` บน host: `failed` + `disabled` (ผู้ใช้หยุดแล้ว) ไม่มี podman container เหลือ → LM รันตัวเดียว; ผู้ใช้ลบ unit file แล้ว (ตรวจแล้วไม่มีใน systemd)
