@@ -10,3 +10,9 @@ docker tag {IMAGE_ID} localhost/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823
 
 เข้า VNC (พอร์ตเปิดเฉพาะ localhost)
 ssh -L 5901:127.0.0.1:5901 <user>@<host>   แล้วเปิด VNC viewer ไปที่ 127.0.0.1:5901
+
+เช็กว่า License Manager ทำงานจริง (รันบน docker host)
+cp .env.example .env   แล้วใส่ LM_TELNET_USER / LM_TELNET_PASS
+./check-license.sh              # HTTP /isalive /isready /metrics + telnet 9962 (gv, glids, lc) + เช็ก dongle 0F73B823
+./check-license.sh --http-only  # เฉพาะ HTTP
+ห้ามพิมพ์ quit/q หรือ restart/r ใน telnet console (quit = ปิดโปรแกรม License Manager)

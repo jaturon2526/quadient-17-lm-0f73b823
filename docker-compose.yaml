@@ -10,7 +10,7 @@ services:
       - "/dev/kvm:/dev/kvm"
     environment:
       - TZ=Asia/Bangkok
-      # - VNC_PASSWORD=changeme   # max 8 chars; or put it in a .env file
+      - VNC_PASSWORD=${VNC_PASSWORD:-}   # set in .env (max 8 chars)
       # - VM_RAM=2G
       # - VM_CPUS=2
       # - RTC_BASE=utc            # change to localtime only after checking the guest clock

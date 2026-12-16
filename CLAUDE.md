@@ -28,3 +28,6 @@
 - `win7.qcow2` คือที่เก็บ license ชิ้นเดียว — สำรองก่อนแก้อะไรที่กระทบ VM เสมอ
 - ห้ามเปลี่ยน CPU model, machine type, MAC, UUID หรือรุ่น QEMU โดยไม่ทดสอบกับสำเนาก่อน (dongle ID อาจเปลี่ยน)
 - `entrypoint.sh` ต้องเป็น LF เท่านั้น
+- Telnet console 9962 ของ License Manager: ห้ามส่ง `quit`/`q` (ปิดโปรแกรม LM) หรือ `restart`/`r` — ใช้เฉพาะคำสั่งอ่านอย่างเดียว เช่น `gv`, `glids`, `lc`, `se`, `sc`, `su`
+- ตรวจ license ด้วย `./check-license.sh` (HTTP `/isalive` `/isready` `/metrics` ที่ host port 8090 + telnet + เช็ก dongle `0F73B823`); credentials อยู่ใน `.env` (git-ignored) ห้ามแสดงค่า
+- Deploy ทดสอบ: `jaturonp@192.168.76.216:~/quadient-17-lm-0f73b823` (host ใช้ร่วมกับ service อื่น)

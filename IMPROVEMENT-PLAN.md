@@ -103,6 +103,8 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - `docker compose up -d` → QEMU 11.0.5 (TCG), Windows ถึง desktop < 3 นาที, CPU host ~33%, RAM ~2.6 GiB
 - พอร์ต 9961-9963 มี service ใน guest รับ connection, 8090 ตอบ HTTP 400 (มี web server ตอบ)
 - qemu guest agent ใน Windows ไม่ตอบ (น่าจะไม่ได้ติดตั้ง)
+- `check-license.sh` ผ่านทั้งหมด: `/isalive` 200, `/isready` 200, LM `17.0.646.2`, `glids` มี **`0F73B823`**, counter Annual License ใช้ได้
+- ข้อสังเกต: `se` แสดง IP filter `0.0.0.0 - 255.255.255.255` (เปิดให้ทุก IP) และ telnet 9962 publish ที่ `0.0.0.0` → พิจารณาจำกัด IP filter หรือ bind 9962 ที่ 127.0.0.1 ถ้า client ไม่ต้องใช้
 
 ## ข้อสังเกตจากการบูตทดสอบ
 
