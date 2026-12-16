@@ -140,3 +140,16 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
   - `/opt/app` chown ให้ user นี้ (QMP socket, upload.iso); ไฟล์ backup เป็นของ uid 1000 บน host
   - Trivy config ไม่มี finding แล้ว → ลบ `.trivyignore` (DS-0002, DS-0026)
 - Deploy จริง 2026-12-16: สำรอง `win7.qcow2.bak-pre-phase3` (offline) → `docker compose up -d --build` → healthy, qemu รันเป็น uid 1000, `check-license.sh` exit 0, VNC auth ยังเป็น `vnc`, `upload-to-vm.sh` ใช้ได้, live backup ใช้ได้ (downtime รวม build ~142 วินาที)
+
+---
+
+## หลัง Phase 3 — จำกัดการเข้าถึงพอร์ต (2026-12-16)
+
+- พบว่า: LM `sif` = "No IP filter applied"; `se` ฟัง 0.0.0.0:9961/9963; เพราะ QEMU user-mode NAT ทุก client ภายนอกเข้ามาเป็น IP เดียวกันใน guest → IP filter ของ LM แยก client ไม่ได้
+- host ใช้ `ufw` แต่ Docker publish ข้าม ufw; firewall backend ของ Docker = iptables
+- [x] bind address ปรับได้ผ่าน `.env`: `LM_BIND`, `LM_CONSOLE_BIND`, `LM_HTTP_BIND`, `VNC_BIND` (default = ค่าเดิม, `.env.example` แนะนำ 9962 → 127.0.0.1)
+- [x] `firewall-lm.sh` allowlist ใน `DOCKER-USER` (match `--ctorigdstport` = host port), `apply/remove/status/install/uninstall`
+  - ทดสอบใน WSL ด้วย netns จำลอง client ภายนอก: ไม่อยู่ใน allowlist → reset, อยู่ใน allowlist → ผ่าน, จาก host เอง → ผ่าน, allowlist ว่าง → เปิดหมด
+  - หมายเหตุ: container บน docker bridge เดียวกันที่ต่อผ่าน host IP ไปทาง docker-proxy จะไม่ถูกกรอง
+- [ ] ยังไม่ได้ใช้กับ host จริง: ต้องเลือก allowlist (subnet ของเครื่องที่ใช้ LM) และใส่ `LM_CONSOLE_BIND=127.0.0.1` แล้ว `docker compose up -d` + `sudo ./firewall-lm.sh install`
+- systemd unit เดิม `container-inspire-lm-0f73b823.service` บน host: `failed` + `disabled` (ผู้ใช้หยุดแล้ว) ไม่มี podman container เหลือ → LM รันตัวเดียว; ลบ unit file ได้ด้วย `sudo rm /etc/systemd/system/container-inspire-lm-0f73b823.service && sudo systemctl daemon-reload && sudo systemctl reset-failed`

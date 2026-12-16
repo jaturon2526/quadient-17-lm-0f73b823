@@ -24,14 +24,17 @@ services:
       # - VM_CPUS=2
       # - RTC_BASE=utc            # change to localtime only after checking the guest clock
     ports:
-      # License Manager (forwarded by QEMU into the VM)
-      - "9961:9961"
-      - "9962:9962"
-      - "9963:9963"
-      # VNC: localhost only, use an SSH tunnel: ssh -L 5901:127.0.0.1:5901 <host>
-      - "127.0.0.1:5901:5901"
-      # Web (host 8090 -> VM 8080)
-      - "8090:8080"
+      # Bind addresses are set in .env (0.0.0.0 = all interfaces, 127.0.0.1 = this host only,
+      # or one host IP). To allow only some client IPs/subnets use firewall-lm.sh (LM_ALLOW_CIDRS).
+      # License Manager client ports (forwarded by QEMU into the VM)
+      - "${LM_BIND:-0.0.0.0}:9961:9961"
+      - "${LM_BIND:-0.0.0.0}:9963:9963"
+      # License Manager telnet admin console (check-license.sh runs on the host -> 127.0.0.1 is enough)
+      - "${LM_CONSOLE_BIND:-0.0.0.0}:9962:9962"
+      # HTTP /isalive /isready /metrics (host 8090 -> VM 8080), for external monitoring
+      - "${LM_HTTP_BIND:-0.0.0.0}:8090:8080"
+      # VNC: keep on localhost and use an SSH tunnel: ssh -L 5901:127.0.0.1:5901 <host>
+      - "${VNC_BIND:-127.0.0.1}:5901:5901"
     volumes:
       - ./win7.qcow2:/opt/app/image/win7.qcow2:Z  # :Z for SELinux (Podman)
       # Live backups from backup-vm.sh (create first: mkdir -p backup)

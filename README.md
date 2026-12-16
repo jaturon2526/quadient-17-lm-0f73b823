@@ -33,6 +33,35 @@ docker pull docker.io/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823
 | 8090 | HTTP `/isalive` `/isready` `/metrics` (VM port 8080) |
 | 127.0.0.1:5901 | VNC |
 
+## จำกัดการเข้าถึงพอร์ต (ปรับได้ใน `.env`)
+
+ใน VM ใช้ QEMU user-mode NAT ทำให้ License Manager เห็น client ทุกเครื่องเป็น IP เดียวกัน **IP filter ใน LM จึงแยก client ไม่ได้** ต้องจำกัดที่ host
+และ `ufw` ไม่มีผลกับพอร์ตที่ Docker publish
+
+**1. Bind address** (`docker compose up -d` เพื่อให้มีผล, VM restart ~1 นาที):
+
+| ตัวแปร | พอร์ต | แนะนำ |
+|---|---|---|
+| `LM_BIND` | 9961, 9963 (client) | `0.0.0.0` |
+| `LM_CONSOLE_BIND` | 9962 (telnet admin) | `127.0.0.1` (`check-license.sh` ยังใช้ได้) |
+| `LM_HTTP_BIND` | 8090 (monitoring) | `0.0.0.0` ถ้ามีระบบ monitor ภายนอก |
+| `VNC_BIND` | 5901 | `127.0.0.1` + SSH tunnel |
+
+ถ้าไม่ใส่ใน `.env` จะใช้ค่าเดิม (`0.0.0.0` ยกเว้น VNC)
+
+**2. Allowlist ราย IP/subnet** (`firewall-lm.sh` ใช้ chain `DOCKER-USER`, ต้อง sudo, มีผลทันทีไม่ต้อง restart VM):
+
+```bash
+# .env:  LM_ALLOW_CIDRS="192.168.76.0/24 10.89.0.0/16"   LM_FILTER_PORTS="9961 9962 9963 8090"
+sudo ./firewall-lm.sh apply      # ใช้ค่าใหม่ทันที (แก้ .env แล้วรันซ้ำได้)
+sudo ./firewall-lm.sh status     # ดู rule + จำนวน packet
+sudo ./firewall-lm.sh remove     # เปิดทั้งหมดเหมือนเดิม
+sudo ./firewall-lm.sh install    # ให้ apply อัตโนมัติหลัง reboot/restart docker (systemd)
+```
+
+- `LM_ALLOW_CIDRS` ว่าง = ไม่กรอง; การเชื่อมต่อจาก host เอง (127.0.0.1) ไม่ถูกกรอง
+- container ของ podman บน host เดียวกัน (เช่น ICM, subnet `10.89.x.x`) ผ่าน rule นี้ด้วย ถ้าใช้ LM ต้องใส่ subnet ไว้ใน allowlist
+
 ## เข้า VNC (พอร์ตเปิดเฉพาะ localhost)
 
 ```bash
