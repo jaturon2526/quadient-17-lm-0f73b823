@@ -1,6 +1,8 @@
 # แผนปรับปรุง Docker setup — inspire-lm-0f73b823
 
-สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 แก้ไฟล์เสร็จ 2026-12-16 — รอ deploy/ทดสอบบน host จริง**
+สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 + 2 แก้ไฟล์และทดสอบใน WSL เสร็จ 2026-12-16 — เหลือทดสอบ KVM + dongle ID บน host จริง**
+
+Repo: https://github.com/jaturon2526/quadient-17-lm-0f73b823 (private; ไม่รวม `*.qcow2`, `*.iso`, `*.tar`)
 
 ไฟล์ที่เกี่ยวข้อง: `Dockerfile`, `docker-compose.yaml`, `entrypoint.sh`, `container-inspire-lm-0f73b823.service`, `ReadMe.txt`
 
@@ -41,7 +43,7 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 ### Graceful shutdown (กัน qcow2/NTFS เสีย)
 - [x] `entrypoint.sh`: เพิ่ม `-qmp unix:/opt/app/qmp.sock,server=on,wait=off`
 - [x] trap SIGTERM → ส่ง `system_powerdown` ผ่าน QMP แล้ว `wait` ให้ QEMU ปิดเอง (timeout `SHUTDOWN_TIMEOUT=90` แล้ว `quit`)
-  - [ ] **ยังต้องทดสอบบน host**: Windows ที่บูตเสร็จต้องปิดเองภายใน 90 วินาทีหลัง `docker stop` (ทดสอบใน WSL ได้แค่กลไก เพราะ TCG บูตไม่ทัน)
+  - [x] ทดสอบแล้ว (WSL, TCG, Windows บูตเสร็จ): `docker stop` → ACPI power-down → `Guest shut down cleanly` ใน 9 วินาที
 - [x] compose: เพิ่ม `stop_grace_period: 120s`
 - [x] systemd: เพิ่มเวลา `podman stop -t` จาก 10 เป็น ~120 และ `TimeoutStopSec` ให้มากกว่านั้น
 
@@ -82,13 +84,23 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - [x] **Pin machine type**: `-machine pc-i440fx-11.0` (= alias `pc` ของ image เดิม)
   - ตรวจแล้ว 2026-12-16: `info pci`, `info qtree`, `info block`, `info chardev`, MAC ของ image เดิมกับใหม่ **เหมือนกันทุกบรรทัด**
   - [ ] ยังต้องยืนยันบน host จริงว่า dongle ID ไม่เปลี่ยน
-- [ ] เปลี่ยน `-net nic/-net user` เป็น `-netdev ... -device virtio-net-pci,netdev=n0,mac=52:54:00:12:34:56` — ต้องเทียบ `info pci` ว่า slot เดิม
+- [x] เปลี่ยน `-net` เป็น `-netdev` + `-device virtio-net-pci,mac=52:54:00:12:34:56,addr=0x3` และ pin `addr=` ของ balloon (0x4), serial (0x5), disk (0x6)
+  - ถ้าไม่ pin, NIC ย้ายจาก slot 03 ไป 05 → Windows เห็นเป็นการ์ดใหม่
+  - ตรวจแล้ว: `info pci` (รวม BAR) เหมือนเดิมทุกบรรทัด, บูต Windows ได้ปกติ
   - ดูค่าปัจจุบัน: `qemu-system-x86_64 -machine help | grep default`
-- [ ] **กำหนด MAC และ `-uuid` ให้ชัดเจน** (ใช้ค่าเดียวกับที่ VM เห็นตอนนี้ — เช็กใน Windows ด้วย `ipconfig /all` และ `wmic csproduct get uuid`)
-- [ ] **เปิด KVM**: เพิ่ม `-accel kvm` โดยคง `-cpu qemu64,...` ไว้
+- [x] **MAC/UUID**: env `VM_MAC` (default `52:54:00:12:34:56` = ค่าเดิม), `VM_UUID` (default ว่าง = ค่าเดิมของ QEMU ไม่ต้องใส่)
+- [~] **เปิด KVM**: เพิ่ม env `VM_ACCEL` แล้ว (default `tcg` = เหมือนเดิม) — **ยังไม่ได้ทดสอบ** เพราะ WSL ไม่มี `/dev/kvm`
+  - ทดสอบบน host กับสำเนา qcow2: `VM_ACCEL=kvm` → เช็ก dongle ID ใน License Manager ว่าตรง `0f73b823`
   - ประสิทธิภาพดีขึ้นมาก (ตอนนี้รันแบบ TCG แม้ map `/dev/kvm` ไว้)
   - เสี่ยงที่ CPUID เปลี่ยน → dongle ID อาจเปลี่ยน — ทดสอบก่อนเท่านั้น
   - ถ้าไม่เปิด KVM: ลบ `/dev/kvm` ออกจาก compose และพิจารณาลบ flag `hv_*` ที่ไม่มีผลใน TCG
+
+---
+
+## ข้อสังเกตจากการบูตทดสอบ
+
+- `win7.qcow2` ชุดในโฟลเดอร์นี้: บูตแล้ว Windows แจ้ง "Device driver software installed / You must restart" ทุกครั้ง — **เป็นเหมือนกันทั้ง image เดิมและใหม่** (ไม่ได้เกิดจากการแก้) ควร restart VM หนึ่งครั้งบน host เพื่อให้ driver ติดตั้งค้างอยู่ในดิสก์
+- นาฬิกาใน guest แสดงเวลา UTC (12:33 AM ขณะที่ไทยเป็น 07:33) → เกี่ยวกับข้อ `RTC_BASE` ใน Phase 1
 
 ---
 
