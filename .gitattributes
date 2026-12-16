@@ -1,0 +1,8 @@
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.service text eol=lf
+*.qcow2 binary
+*.iso binary
+*.tar binary

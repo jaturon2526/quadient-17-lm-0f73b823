@@ -1,0 +1,12 @@
+# VM disk (holds the license) and large binaries: keep out of git (GitHub 100 MB limit)
+*.qcow2
+*.qcow2.*
+*.iso
+*.tar
+*.bak
+
+# Local env / secrets (VNC_PASSWORD etc.)
+.env
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -1,0 +1,30 @@
+# CLAUDE.md
+
+## รูปแบบการตอบ
+
+- ตอบกระชับ 1-3 บรรทัด เป็นภาษาไทย (ยกเว้นผู้ใช้ขอรายละเอียดเพิ่ม)
+- คำสั่ง, syntax, ชื่อไฟล์, config และโค้ด ใช้ภาษาอังกฤษตามต้นฉบับ ไม่แปล
+- ถ้าคำสั่งต่างกันตาม OS ให้ระบุว่าเป็นของ Windows (PowerShell) / Linux / macOS
+
+## ขอบเขตความสามารถที่ใช้ในโปรเจ็คนี้
+
+- **OS commands**: Windows (PowerShell, cmd), Linux (bash), macOS (zsh/bash)
+- **WSL**: `wsl`, การเข้าถึงไฟล์ข้าม Windows/Linux, line endings (CRLF/LF)
+- **Docker / Podman**: `Dockerfile`, `docker build/run/load/tag/save`, `podman`, systemd unit, Quadlet
+- **QEMU**: `qemu-system-x86_64` options (CPU, machine type, KVM/TCG, `-netdev`/hostfwd, VNC), `qemu-img` (create/convert/resize/snapshot/check), QMP/monitor, qemu guest agent, virtio drivers สำหรับ Windows guest
+- **Docker Compose**: `docker compose` / `podman-compose`, ports, volumes, devices, capabilities
+- **SSH**: remote host, port forwarding/tunnel (เช่น VNC), `scp`/`rsync`
+- **GitHub & CI scan**: `gh` CLI, GitHub Actions, lint (`hadolint`, `shellcheck`)
+- **CVE / security scan**: `trivy`, `grype`, `docker scout` สำหรับ image และ config
+
+## บริบทโปรเจ็ค
+
+- Container (Alpine + QEMU) รัน VM Windows 7 (`win7.qcow2`) ที่มี Quadient Inspire License Manager (dongle-id `0f73b823`)
+- Deploy จริงบน Linux host ด้วย Podman + systemd (`container-inspire-lm-0f73b823.service`)
+- แผนปรับปรุงที่ค้างอยู่: [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md)
+
+## ข้อควรระวัง
+
+- `win7.qcow2` คือที่เก็บ license ชิ้นเดียว — สำรองก่อนแก้อะไรที่กระทบ VM เสมอ
+- ห้ามเปลี่ยน CPU model, machine type, MAC, UUID หรือรุ่น QEMU โดยไม่ทดสอบกับสำเนาก่อน (dongle ID อาจเปลี่ยน)
+- `entrypoint.sh` ต้องเป็น LF เท่านั้น

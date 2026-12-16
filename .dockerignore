@@ -1,0 +1,3 @@
+# Build only needs entrypoint.sh; keep the VM disk, ISOs and image tars out of the build context
+*
+!entrypoint.sh
