@@ -5,6 +5,17 @@
 Container (Alpine 3.24 + QEMU 11.0, KVM, non-root uid 1000) ที่รัน Windows 7 VM (`win7.qcow2`) ซึ่งมี Quadient Inspire License Manager อยู่ภายใน
 CI ตรวจ `hadolint`, `shellcheck`, `docker compose config`, `trivy` (config + CVE ของ image) ทุก push และทุกสัปดาห์
 
+## ⚠️ ข้อควรระวัง
+
+- **`win7.qcow2` คือที่เก็บ license ชิ้นเดียว** สำรองไว้ก่อนแก้อะไรที่กระทบ VM เสมอ (`./backup-vm.sh` หรือ `./backup-vm.sh --offline`) และห้ามนำไฟล์นี้ขึ้น git
+- **ห้ามเปลี่ยน CPU model, machine type (`pc-i440fx-11.0`), MAC, UUID, PCI `addr=` หรือรุ่น QEMU** โดยไม่ทดสอบกับสำเนาก่อน เพราะ dongle ID อาจเปลี่ยน
+- **นาฬิกา:** Windows ตั้ง timezone เป็น (UTC+07:00) Bangkok ซึ่งต้องใช้คู่กับ `RTC_BASE=localtime` ใน `.env` เสมอ ถ้าสร้าง `.env` ใหม่หรือย้าย host แล้วลืมค่านี้ (ค่า default คือ `utc`) เวลาใน VM จะคลาดไป 7 ชั่วโมง ถ้าจะเปลี่ยน TZ ใน Windows ให้เปลี่ยนก่อน แล้วค่อยแก้ `RTC_BASE` และ restart
+- **Telnet console 9962:** ห้ามส่ง `quit`/`q` เพราะจะปิด LM และห้ามส่ง `restart`/`r` รวมถึงคำสั่งที่เปลี่ยนสถานะ เช่น `tib`, `cu`, `cp`, `lp` ให้ใช้เฉพาะคำสั่งอ่านอย่างเดียว ได้แก่ `gv`, `glids`, `lc`, `se`, `sc`, `su`, `sif`, `help`
+- **`.env`** เก็บรหัส telnet และ VNC ห้ามขึ้น git และควรตั้ง `chmod 600` บน host
+- **Container รันแบบ non-root (uid 1000 และ kvm GID 994)** ดังนั้น `win7.qcow2` และ `backup/` ต้องเป็นของ uid นี้ ถ้า GID ของ kvm บน host ไม่ใช่ 994 ให้แก้ `KVM_GID` ใน `.env`
+- **`entrypoint.sh` ต้องเป็น LF เท่านั้น**
+- **พอร์ตที่ Docker publish จะข้าม `ufw`** ถ้าต้องจำกัดการเข้าถึง ให้ใช้ตัวแปร `*_BIND` หรือ `firewall-lm.sh` (ดูหัวข้อด้านล่าง)
+
 ## Build และรัน
 
 ต้องมี `win7.qcow2` ในโฟลเดอร์นี้ (ไฟล์นี้ไม่อยู่ใน git)
