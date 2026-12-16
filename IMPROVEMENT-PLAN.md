@@ -1,6 +1,6 @@
 # แผนปรับปรุง Docker setup — inspire-lm-0f73b823
 
-สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 + 2 เสร็จและ deploy บน host จริงแล้ว (KVM) 2026-12-16 — LM อัปเดตเป็น 17.0.709.2, เหลือ Phase 3**
+สร้างจากการรีวิวเมื่อ 2026-11-24 · สถานะ: **Phase 1 + 2 เสร็จและ deploy บน host จริงแล้ว (KVM) 2026-12-16 — LM อัปเดตเป็น 17.0.709.2, Phase 3 เสร็จ (healthcheck, backup-vm.sh, non-root)**
 
 Repo: https://github.com/jaturon2526/quadient-17-lm-0f73b823 (private; ไม่รวม `*.qcow2`, `*.iso`, `*.tar`)
 
@@ -112,7 +112,7 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 
 ## อัปเดต License Manager (2026-12-16)
 
-- สำรองก่อนอัปเดต: `win7.qcow2.bak-20261216` (sha256 `9e287046…`) — มีทั้งบน host และเครื่อง local; ลบ `win7.qcow2.orig` แล้ว
+- `win7.qcow2.bak-20261216` (sha256 `9e287046…`, host + local) **เป็นสถานะหลังอัปเดตแล้ว** (บูตทดสอบได้ 17.0.709.2); ดิสก์ก่อนอัปเดต (17.0.646.2) คือ `win7.qcow2` ต้นฉบับในเครื่อง local (sha256 `49962f4b…`); ลบ `win7.qcow2.orig` บน host แล้ว
 - อัปโหลด installer `InstallerPackage-InspireLicenseManager-17.0.709.0-SP8-Win64.zip` ผ่าน `upload-to-vm.sh` (CD D:) แล้วติดตั้งผ่าน VNC
 - ผล: `gv` / `icm_app_info` = **17.0.709.2** (เดิม 17.0.646.2), `glids` ยังมี **`0F73B823`**, `check-license.sh` exit 0
 - VNC: ตั้ง `VNC_PASSWORD` ใน `.env` แล้ว (ตั้งสดผ่าน QMP `change-vnc-password` ไม่ต้อง restart; auth = VNC, ใช้ 8 ตัวอักษรแรก)
@@ -125,9 +125,18 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 
 ---
 
-## Phase 3 — ระยะยาว
+## Phase 3 — ระยะยาว (เสร็จ 2026-12-16, deploy บน host จริงแล้ว)
 
-- [ ] ย้าย systemd unit จาก `podman generate systemd` (deprecated และไม่ตรงกับ compose ปัจจุบัน) ไปเป็น **Quadlet** (`.container`)
-- [ ] Healthcheck ที่เช็กได้จริง — `nc -z` ไปที่พอร์ต hostfwd จะผ่านเสมอเพราะ QEMU เป็นตัวรับ connection; ต้องเช็กผ่าน protocol ของ License Manager หรือ qemu guest agent
-- [ ] แผน backup `win7.qcow2` ที่ทำเป็นประจำ (ตอน VM ปิด หรือผ่าน QMP `drive-backup`) — ตอนนี้สำรองมือก่อนอัปเดต (ดู README.md)
-- [ ] พิจารณารันแบบ non-root (ใช้กลุ่ม `kvm`)
+- [x] ~~ย้าย systemd unit ไปเป็น Quadlet~~ → **ไม่ทำ**: เลิกใช้ podman/systemd แล้ว deploy ด้วย `docker compose` + `restart: always`
+- [x] **Healthcheck จริง**: `HEALTHCHECK` ใน Dockerfile → `wget http://127.0.0.1:8080/isready` (busybox wget fail เมื่อไม่ใช่ 2xx)
+  - เช็กผ่าน hostfwd ได้จริงเพราะถ้าใน guest ไม่มี LM ฟังอยู่ QEMU จะ reset connection; ทดสอบ negative แล้ว (`/isReady` 404 → rc=1)
+  - `start-period=300s` เผื่อ TCG; ภายใต้ KVM ขึ้น healthy ใน ~20 วินาที
+  - หมายเหตุ: `restart: always` ไม่ restart เมื่อ unhealthy — ใช้ดูสถานะ / monitor ภายนอก
+- [x] **Backup**: `backup-vm.sh` — live ผ่าน QMP `drive-backup` (sync full, `auto-dismiss=false` เพื่อเช็ก error) หรือ `--offline` (stop/cp/start)
+  - ตรวจ `qemu-img check` ก่อน rename จาก `.partial`, retention `BACKUP_KEEP` (default 7), mount `./backup:/opt/app/backup`
+  - ทดสอบ: live backup 17 วินาที ได้ไฟล์ 1.2G (sparse), retention ลบชุดเก่าถูกต้อง, **บูตจาก backup แล้ว `glids` มี `0F73B823`**
+  - ยังไม่ได้ตั้ง cron (ดู README.md) — live backup เป็น crash-consistent (ไม่มี guest agent/VSS) ก่อนอัปเดตให้ใช้ `--offline`
+- [x] **Non-root**: `USER ${APP_UID}:${APP_GID}` (build arg, default 1000) + `group_add: ${KVM_GID:-994}` สำหรับ `/dev/kvm`
+  - `/opt/app` chown ให้ user นี้ (QMP socket, upload.iso); ไฟล์ backup เป็นของ uid 1000 บน host
+  - Trivy config ไม่มี finding แล้ว → ลบ `.trivyignore` (DS-0002, DS-0026)
+- Deploy จริง 2026-12-16: สำรอง `win7.qcow2.bak-pre-phase3` (offline) → `docker compose up -d --build` → healthy, qemu รันเป็น uid 1000, `check-license.sh` exit 0, VNC auth ยังเป็น `vnc`, `upload-to-vm.sh` ใช้ได้, live backup ใช้ได้ (downtime รวม build ~142 วินาที)

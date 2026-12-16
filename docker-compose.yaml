@@ -2,12 +2,19 @@ services:
   inspire-lm-0f73b823:
     build:
       context: .
+      args:
+        # Non-root user inside the container: must own win7.qcow2 and ./backup on the host
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
     image: docker.io/jaturon2526/inspire-lm-amd64:dongle-id-0f73b823
     container_name: inspire-lm-0f73b823
     hostname: inspire-lm-0f73b823
     # Required for VM_ACCEL=kvm
     devices:
       - "/dev/kvm:/dev/kvm"
+    # Host GID of the kvm group (getent group kvm) so the non-root user can open /dev/kvm
+    group_add:
+      - "${KVM_GID:-994}"
     environment:
       - TZ=Asia/Bangkok
       - VNC_PASSWORD=${VNC_PASSWORD:-}   # set in .env (max 8 chars)
@@ -27,6 +34,8 @@ services:
       - "8090:8080"
     volumes:
       - ./win7.qcow2:/opt/app/image/win7.qcow2:Z  # :Z for SELinux (Podman)
+      # Live backups from backup-vm.sh (create first: mkdir -p backup)
+      - ./backup:/opt/app/backup:Z
       # Uncomment to attach an installer ISO
       # - ./cdrom.iso:/opt/app/image/installer.iso:Z
     # Give Windows time to shut down via ACPI (entrypoint waits SHUTDOWN_TIMEOUT=90s)

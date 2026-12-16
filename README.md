@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/jaturon2526/quadient-17-lm-0f73b823/actions/workflows/ci.yml/badge.svg)](https://github.com/jaturon2526/quadient-17-lm-0f73b823/actions/workflows/ci.yml)
 
-Container (Alpine 3.24 + QEMU 11.0, KVM) ที่รัน Windows 7 VM (`win7.qcow2`) ซึ่งมี Quadient Inspire License Manager อยู่ภายใน
+Container (Alpine 3.24 + QEMU 11.0, KVM, non-root uid 1000) ที่รัน Windows 7 VM (`win7.qcow2`) ซึ่งมี Quadient Inspire License Manager อยู่ภายใน
 CI ตรวจ `hadolint`, `shellcheck`, `docker compose config`, `trivy` (config + CVE ของ image) ทุก push และทุกสัปดาห์
 
 ## Build และรัน
@@ -11,9 +11,14 @@ CI ตรวจ `hadolint`, `shellcheck`, `docker compose config`, `trivy` (conf
 
 ```bash
 cp .env.example .env      # แล้วใส่ค่าใน .env (ไฟล์นี้ไม่อยู่ใน git)
+mkdir -p backup           # ต้องสร้างก่อน ไม่งั้น docker สร้างเป็น root แล้ว container เขียนไม่ได้
 docker compose up -d --build
+docker compose ps         # STATUS (healthy) = License Manager ใน VM ตอบ /isready แล้ว
 docker compose logs -f
 ```
+
+QEMU รันเป็น user ที่ไม่ใช่ root (`APP_UID`/`APP_GID` ใน `.env` ค่าเริ่มต้น 1000) ต้องเป็นเจ้าของ `win7.qcow2` และ `backup/`
+และต้องใส่ `KVM_GID` ให้ตรงกับ host (`getent group kvm`, host 192.168.76.216 = 994)
 
 Image บน Docker Hub (ไม่มีดิสก์ VM/license อยู่ข้างใน ต้อง mount `win7.qcow2` เอง):
 
@@ -58,12 +63,25 @@ python3 -m zipfile -e /tmp/<ไฟล์>.zip /tmp/<โฟลเดอร์>   
 
 ไฟล์บน CD อ่านได้อย่างเดียว ให้ copy ลง C: ก่อนใช้
 
+## สำรองดิสก์ VM (`backup-vm.sh`)
+
+```bash
+./backup-vm.sh             # live ผ่าน QMP drive-backup: ไม่ต้องหยุด VM (~20 วินาที), crash-consistent
+./backup-vm.sh --offline   # หยุด VM -> copy -> start: consistent 100% (LM หยุด ~1 นาที) ใช้ก่อนอัปเดต
+```
+
+ไฟล์อยู่ที่ `backup/win7-YYYYMMDD-HHMMSS.qcow2` ตรวจด้วย `qemu-img check` ก่อนนับเป็น backup และเก็บไว้ `BACKUP_KEEP` ชุด (ค่าเริ่มต้น 7)
+ถ้าจะตั้งเวลาอัตโนมัติ (cron บน host):
+
+```cron
+0 2 * * * cd ~/quadient-17-lm-0f73b823 && ./backup-vm.sh >> backup/backup.log 2>&1
+```
+
+กู้คืน: `docker compose stop && cp backup/<ไฟล์>.qcow2 win7.qcow2 && docker compose start`
+
 ## อัปเดต License Manager
 
-1. สำรองดิสก์:
-   ```bash
-   docker compose stop && cp win7.qcow2 win7.qcow2.bak-$(date +%Y%m%d) && docker compose start
-   ```
+1. สำรองดิสก์: `./backup-vm.sh --offline`
 2. อัปโหลด installer ด้วย `upload-to-vm.sh` แล้วติดตั้งผ่าน VNC
 3. `./upload-to-vm.sh --eject && ./check-license.sh` (ดู version ที่บรรทัด `gv` / `icm_app_info`)
 
@@ -71,6 +89,6 @@ python3 -m zipfile -e /tmp/<ไฟล์>.zip /tmp/<โฟลเดอร์>   
 
 | วันที่ | เวอร์ชัน | หมายเหตุ |
 |---|---|---|
-| 2026-12-16 | 17.0.646.2 → **17.0.709.2** | InstallerPackage 17.0.709.0 SP8, dongle `0F73B823` ไม่เปลี่ยน, backup `win7.qcow2.bak-20261216` |
+| 2026-12-16 | 17.0.646.2 → **17.0.709.2** | InstallerPackage 17.0.709.0 SP8, dongle `0F73B823` ไม่เปลี่ยน. ดิสก์ก่อนอัปเดต (17.0.646.2) = `win7.qcow2` ต้นฉบับในเครื่อง local (sha256 `49962f4b…`); `win7.qcow2.bak-20261216` เป็นหลังอัปเดต |
 
 แผนปรับปรุงที่ค้างอยู่: [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md)

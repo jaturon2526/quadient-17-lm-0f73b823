@@ -4,6 +4,7 @@
 *.iso
 *.tar
 *.bak
+backup/
 
 # Local env / secrets (VNC_PASSWORD etc.)
 .env

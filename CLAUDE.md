@@ -26,7 +26,8 @@
 
 ## ข้อควรระวัง
 
-- `win7.qcow2` คือที่เก็บ license ชิ้นเดียว — สำรองก่อนแก้อะไรที่กระทบ VM เสมอ
+- `win7.qcow2` คือที่เก็บ license ชิ้นเดียว — สำรองก่อนแก้อะไรที่กระทบ VM เสมอ (`./backup-vm.sh --offline` หรือ live `./backup-vm.sh`)
+- Container รันแบบ non-root (uid 1000 + `group_add` kvm GID 994) — `win7.qcow2` และ `backup/` ต้องเป็นของ uid นั้น
 - ห้ามเปลี่ยน CPU model, machine type, MAC, UUID หรือรุ่น QEMU โดยไม่ทดสอบกับสำเนาก่อน (dongle ID อาจเปลี่ยน)
 - `entrypoint.sh` ต้องเป็น LF เท่านั้น
 - Telnet console 9962 ของ License Manager: ห้ามส่ง `quit`/`q` (ปิดโปรแกรม LM) หรือ `restart`/`r` — ใช้เฉพาะคำสั่งอ่านอย่างเดียว เช่น `gv`, `glids`, `lc`, `se`, `sc`, `su`
