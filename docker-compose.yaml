@@ -22,7 +22,9 @@ services:
       - VM_ACCEL=${VM_ACCEL:-kvm}
       # - VM_RAM=2G
       # - VM_CPUS=2
-      # - RTC_BASE=utc            # change to localtime only after checking the guest clock
+      # Guest RTC: utc or localtime (= container TZ). Windows reads the RTC as local time, so with
+      # Windows time zone = Bangkok use localtime. Change the Windows time zone FIRST, then restart.
+      - RTC_BASE=${RTC_BASE:-utc}
     ports:
       # Bind addresses are set in .env (0.0.0.0 = all interfaces, 127.0.0.1 = this host only,
       # or one host IP). To allow only some client IPs/subnets use firewall-lm.sh (LM_ALLOW_CIDRS).

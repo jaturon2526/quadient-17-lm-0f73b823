@@ -154,3 +154,10 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 - [x] host จริง: `LM_CONSOLE_BIND=127.0.0.1` ใช้แล้ว (2026-12-16, downtime ~136 วินาที) → 9962 ปิดจากภายนอก, 9961/9963/8090 เปิด, `check-license.sh` exit 0
 - [ ] allowlist (`firewall-lm.sh install`) ยังไม่ใช้ — รอผู้ใช้กำหนด subnet ของเครื่องที่ใช้ LM
 - systemd unit เดิม `container-inspire-lm-0f73b823.service` บน host: `failed` + `disabled` (ผู้ใช้หยุดแล้ว) ไม่มี podman container เหลือ → LM รันตัวเดียว; ผู้ใช้ลบ unit file แล้ว (ตรวจแล้วไม่มีใน systemd)
+
+## นาฬิกา guest (2026-12-16)
+
+- พบว่า: Windows time zone = **(UTC-08:00) Pacific** + `RTC_BASE=utc` → หน้าจอแสดงเวลา UTC และเวลา UTC ภายใน Windows เร็วกว่าจริง 8 ชม.
+- ทดสอบกับสำเนาก่อน: บูตด้วย `RTC_BASE=<เวลาจริง-8 ชม.>` (เวลาภายในถอยหลัง 8 ชม.) → LM ปกติ (`glids` มี `0F73B823`, counter ปกติ)
+- [x] แก้แล้ว: ผู้ใช้เปลี่ยน Windows time zone เป็น **(UTC+07:00) Bangkok** ผ่าน VNC → ตั้ง `RTC_BASE=localtime` ใน `.env` → `docker compose up -d` (downtime ~19 วินาที) → นาฬิกา VM = เวลาไทย, `check-license.sh` exit 0
+- `RTC_BASE` ปรับได้ใน `.env` แล้ว (default `utc`); ถ้าย้าย host ต้องคง `RTC_BASE=localtime` + container `TZ=Asia/Bangkok`
