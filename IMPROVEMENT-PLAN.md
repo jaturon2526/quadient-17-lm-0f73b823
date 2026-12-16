@@ -97,6 +97,13 @@ docker run --rm -v "$PWD:/in:ro" -v trivy-cache:/root/.cache aquasec/trivy:0.77.
 
 ---
 
+## Deploy ทดสอบ (2026-12-16)
+
+- Host `192.168.76.216` (`k8s-silom`, user `jaturonp`), โฟลเดอร์ `~/quadient-17-lm-0f73b823`, สำรองดิสก์ไว้ที่ `win7.qcow2.orig`
+- `docker compose up -d` → QEMU 11.0.5 (TCG), Windows ถึง desktop < 3 นาที, CPU host ~33%, RAM ~2.6 GiB
+- พอร์ต 9961-9963 มี service ใน guest รับ connection, 8090 ตอบ HTTP 400 (มี web server ตอบ)
+- qemu guest agent ใน Windows ไม่ตอบ (น่าจะไม่ได้ติดตั้ง)
+
 ## ข้อสังเกตจากการบูตทดสอบ
 
 - `win7.qcow2` ชุดในโฟลเดอร์นี้: บูตแล้ว Windows แจ้ง "Device driver software installed / You must restart" ทุกครั้ง — **เป็นเหมือนกันทั้ง image เดิมและใหม่** (ไม่ได้เกิดจากการแก้) ควร restart VM หนึ่งครั้งบน host เพื่อให้ driver ติดตั้งค้างอยู่ในดิสก์
